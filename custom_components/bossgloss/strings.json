@@ -25,7 +25,8 @@
       "invalid_auth": "Boss Gloss did not accept the email or password",
       "cannot_connect": "Could not reach Boss Gloss. Try again later.",
       "customer_not_found": "That customer number is not on this Boss Gloss account",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "refused": "Boss Gloss refused the sign-in ({detail}). Check the Home Assistant log and report it."
     },
     "abort": {
       "already_configured": "This Boss Gloss customer is already set up",

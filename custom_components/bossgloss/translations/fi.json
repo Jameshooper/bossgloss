@@ -25,7 +25,8 @@
       "invalid_auth": "Boss Gloss ei hyväksynyt sähköpostia tai salasanaa",
       "cannot_connect": "Boss Glossiin ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
       "customer_not_found": "Asiakasnumero ei kuulu tähän Boss Gloss -tiliin",
-      "unknown": "Odottamaton virhe"
+      "unknown": "Odottamaton virhe",
+      "refused": "Boss Gloss hylkäsi kirjautumisen ({detail}). Katso Home Assistantin loki ja ilmoita virheestä."
     },
     "abort": {
       "already_configured": "Tämä Boss Gloss -asiakas on jo lisätty",

@@ -5,9 +5,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-
-from .api import BossGlossApi
+from .api import BossGlossApi, create_session
 from .coordinator import BossGlossCoordinator
 
 PLATFORMS: list[Platform] = [Platform.SELECT, Platform.SENSOR]
@@ -17,7 +15,7 @@ BossGlossConfigEntry = ConfigEntry[BossGlossCoordinator]
 
 async def async_setup_entry(hass: HomeAssistant, entry: BossGlossConfigEntry) -> bool:
     api = BossGlossApi(
-        async_get_clientsession(hass), entry.data[CONF_EMAIL], entry.data[CONF_PASSWORD]
+        create_session(hass), entry.data[CONF_EMAIL], entry.data[CONF_PASSWORD]
     )
     coordinator = BossGlossCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()

@@ -25,7 +25,8 @@
       "invalid_auth": "Boss Gloss hat E-Mail oder Passwort nicht akzeptiert",
       "cannot_connect": "Boss Gloss ist nicht erreichbar. Versuche es später noch einmal.",
       "customer_not_found": "Diese Kundennummer gehört nicht zu diesem Boss-Gloss-Konto",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "refused": "Boss Gloss hat die Anmeldung abgelehnt ({detail}). Sieh im Home-Assistant-Protokoll nach und melde den Fehler."
     },
     "abort": {
       "already_configured": "Dieser Boss-Gloss-Kunde ist bereits eingerichtet",

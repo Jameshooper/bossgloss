@@ -25,7 +25,8 @@
       "invalid_auth": "Boss Gloss godtog inte e-post eller lösenord",
       "cannot_connect": "Kunde inte nå Boss Gloss. Försök igen senare.",
       "customer_not_found": "Det kundnumret finns inte på det här Boss Gloss-kontot",
-      "unknown": "Oväntat fel"
+      "unknown": "Oväntat fel",
+      "refused": "Boss Gloss nekade inloggningen ({detail}). Titta i Home Assistants logg och rapportera felet."
     },
     "abort": {
       "already_configured": "Den här Boss Gloss-kunden är redan tillagd",
