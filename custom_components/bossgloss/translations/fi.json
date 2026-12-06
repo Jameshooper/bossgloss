@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kirjaudu Boss Glossiin",
+        "description": "OmaBossGloss-palvelun (oma.bossgloss.fi) sähköposti ja salasana. Tämä on epävirallinen: Boss Glossilla ei ole julkista rajapintaa, joten käytössä on sivuston oma, ja se voi lakata toimimasta.",
+        "data": {
+          "email": "Sähköposti",
+          "password": "Salasana",
+          "customer": "Asiakasnumero (valinnainen)"
+        },
+        "data_description": {
+          "customer": "Numero oma.bossgloss.fi-osoitteessasi, esimerkiksi 53201. Jätä tyhjäksi, niin käytetään tilin ensimmäistä."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Kirjaudu Boss Glossiin uudelleen",
+        "description": "Boss Gloss ei enää hyväksy salasanaa tilille {email}.",
+        "data": {
+          "password": "Salasana"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Boss Gloss ei hyväksynyt sähköpostia tai salasanaa",
+      "cannot_connect": "Boss Glossiin ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
+      "customer_not_found": "Asiakasnumero ei kuulu tähän Boss Gloss -tiliin",
+      "unknown": "Odottamaton virhe"
+    },
+    "abort": {
+      "already_configured": "Tämä Boss Gloss -asiakas on jo lisätty",
+      "reauth_successful": "Kirjauduttu uudelleen"
+    }
+  },
+  "entity": {
+    "select": {
+      "wash_program": {
+        "name": "Pesuohjelma"
+      }
+    },
+    "sensor": {
+      "plan": {
+        "name": "Sopimus"
+      },
+      "last_wash": {
+        "name": "Viimeisin pesu"
+      },
+      "home_car_wash": {
+        "name": "Kotipesula"
+      },
+      "car_wash_open": {
+        "name": "Pesula auki",
+        "state": {
+          "open": "Auki",
+          "closed": "Suljettu",
+          "temporarily_closed": "Tilapäisesti suljettu",
+          "permanently_closed": "Pysyvästi suljettu"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_wash_program": {
+      "message": "{option} ei ole Boss Gloss -pesuohjelma"
+    }
+  }
+}

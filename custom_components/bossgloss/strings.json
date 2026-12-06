@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Boss Gloss",
+        "description": "Your OmaBossGloss (oma.bossgloss.fi) email and password. This is unofficial: Boss Gloss has no public API, so it uses the one its website uses, and it can stop working.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "customer": "Customer number (optional)"
+        },
+        "data_description": {
+          "customer": "The number in your oma.bossgloss.fi address, for example 53201. Leave it empty to use the first one on the account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Boss Gloss again",
+        "description": "Boss Gloss no longer accepts the password for {email}.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Boss Gloss did not accept the email or password",
+      "cannot_connect": "Could not reach Boss Gloss. Try again later.",
+      "customer_not_found": "That customer number is not on this Boss Gloss account",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This Boss Gloss customer is already set up",
+      "reauth_successful": "Signed in again"
+    }
+  },
+  "entity": {
+    "select": {
+      "wash_program": {
+        "name": "Wash program"
+      }
+    },
+    "sensor": {
+      "plan": {
+        "name": "Plan"
+      },
+      "last_wash": {
+        "name": "Last wash"
+      },
+      "home_car_wash": {
+        "name": "Home car wash"
+      },
+      "car_wash_open": {
+        "name": "Car wash open",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "temporarily_closed": "Temporarily closed",
+          "permanently_closed": "Permanently closed"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_wash_program": {
+      "message": "{option} is not a Boss Gloss wash program"
+    }
+  }
+}

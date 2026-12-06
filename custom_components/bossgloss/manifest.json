@@ -1,0 +1,13 @@
+{
+  "domain": "bossgloss",
+  "name": "Boss Gloss",
+  "codeowners": [
+    "@Jameshooper"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Jameshooper/bossgloss",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Jameshooper/bossgloss/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

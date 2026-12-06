@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Logga in på Boss Gloss",
+        "description": "E-post och lösenord för OmaBossGloss (oma.bossgloss.fi). Detta är inofficiellt: Boss Gloss har inget öppet API, så det som webbplatsen använder används, och det kan sluta fungera.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord",
+          "customer": "Kundnummer (valfritt)"
+        },
+        "data_description": {
+          "customer": "Numret i din oma.bossgloss.fi-adress, till exempel 53201. Lämna tomt för att använda det första på kontot."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logga in på Boss Gloss igen",
+        "description": "Boss Gloss godtar inte längre lösenordet för {email}.",
+        "data": {
+          "password": "Lösenord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Boss Gloss godtog inte e-post eller lösenord",
+      "cannot_connect": "Kunde inte nå Boss Gloss. Försök igen senare.",
+      "customer_not_found": "Det kundnumret finns inte på det här Boss Gloss-kontot",
+      "unknown": "Oväntat fel"
+    },
+    "abort": {
+      "already_configured": "Den här Boss Gloss-kunden är redan tillagd",
+      "reauth_successful": "Inloggad igen"
+    }
+  },
+  "entity": {
+    "select": {
+      "wash_program": {
+        "name": "Tvättprogram"
+      }
+    },
+    "sensor": {
+      "plan": {
+        "name": "Plan"
+      },
+      "last_wash": {
+        "name": "Senaste tvätt"
+      },
+      "home_car_wash": {
+        "name": "Hemmatvätt"
+      },
+      "car_wash_open": {
+        "name": "Biltvätten öppen",
+        "state": {
+          "open": "Öppen",
+          "closed": "Stängd",
+          "temporarily_closed": "Tillfälligt stängd",
+          "permanently_closed": "Permanent stängd"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_wash_program": {
+      "message": "{option} är inget Boss Gloss-tvättprogram"
+    }
+  }
+}

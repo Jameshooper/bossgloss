@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bei Boss Gloss anmelden",
+        "description": "E-Mail und Passwort für OmaBossGloss (oma.bossgloss.fi). Dies ist inoffiziell: Boss Gloss hat keine öffentliche API, daher wird die der Website genutzt, und das kann aufhören zu funktionieren.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort",
+          "customer": "Kundennummer (optional)"
+        },
+        "data_description": {
+          "customer": "Die Nummer in deiner oma.bossgloss.fi-Adresse, zum Beispiel 53201. Leer lassen, um die erste des Kontos zu nehmen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei Boss Gloss anmelden",
+        "description": "Boss Gloss akzeptiert das Passwort für {email} nicht mehr.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Boss Gloss hat E-Mail oder Passwort nicht akzeptiert",
+      "cannot_connect": "Boss Gloss ist nicht erreichbar. Versuche es später noch einmal.",
+      "customer_not_found": "Diese Kundennummer gehört nicht zu diesem Boss-Gloss-Konto",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Dieser Boss-Gloss-Kunde ist bereits eingerichtet",
+      "reauth_successful": "Erneut angemeldet"
+    }
+  },
+  "entity": {
+    "select": {
+      "wash_program": {
+        "name": "Waschprogramm"
+      }
+    },
+    "sensor": {
+      "plan": {
+        "name": "Plan"
+      },
+      "last_wash": {
+        "name": "Letzte Wäsche"
+      },
+      "home_car_wash": {
+        "name": "Heimwaschanlage"
+      },
+      "car_wash_open": {
+        "name": "Waschanlage geöffnet",
+        "state": {
+          "open": "Geöffnet",
+          "closed": "Geschlossen",
+          "temporarily_closed": "Vorübergehend geschlossen",
+          "permanently_closed": "Dauerhaft geschlossen"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_wash_program": {
+      "message": "{option} ist kein Boss-Gloss-Waschprogramm"
+    }
+  }
+}
