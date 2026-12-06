@@ -37,7 +37,12 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        [PlanSensor(coordinator), LastWashSensor(coordinator), CarWashOpenSensor(coordinator)]
+        [
+            PlanSensor(coordinator),
+            LastWashSensor(coordinator),
+            HomeCarWashSensor(coordinator),
+            CarWashOpenSensor(coordinator),
+        ]
     )
 
 
@@ -112,6 +117,21 @@ class LastWashSensor(BossGlossEntity, SensorEntity):
             "plan": wash.get("plan_id"),
             "recent_washes": len(data.washes),
         }
+
+
+class HomeCarWashSensor(BossGlossEntity, SensorEntity):
+    """The account's home car wash (change it on oma.bossgloss.fi)."""
+
+    _attr_translation_key = "home_car_wash"
+    _attr_icon = "mdi:map-marker-outline"
+
+    def __init__(self, coordinator: BossGlossCoordinator) -> None:
+        super().__init__(coordinator, "home_car_wash")
+
+    @property
+    def native_value(self) -> str | None:
+        data = self.coordinator.data
+        return data.store_name(data.home_store)
 
 
 class CarWashOpenSensor(BossGlossEntity, SensorEntity):

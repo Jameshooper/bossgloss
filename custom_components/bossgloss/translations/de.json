@@ -34,8 +34,8 @@
   },
   "entity": {
     "select": {
-      "home_car_wash": {
-        "name": "Heimwaschanlage"
+      "wash_program": {
+        "name": "Waschprogramm"
       }
     },
     "sensor": {
@@ -44,6 +44,9 @@
       },
       "last_wash": {
         "name": "Letzte Wäsche"
+      },
+      "home_car_wash": {
+        "name": "Heimwaschanlage"
       },
       "car_wash_open": {
         "name": "Waschanlage geöffnet",
@@ -57,8 +60,8 @@
     }
   },
   "exceptions": {
-    "unknown_car_wash": {
-      "message": "{option} ist keine Boss-Gloss-Waschanlage"
+    "unknown_wash_program": {
+      "message": "{option} ist kein Boss-Gloss-Waschprogramm"
     }
   }
 }

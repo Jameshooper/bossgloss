@@ -29,6 +29,7 @@ class BossGlossData:
     subscriptions: list[dict[str, Any]] = field(default_factory=list)
     washes: list[dict[str, Any]] = field(default_factory=list)
     stores: dict[str, dict[str, Any]] = field(default_factory=dict)
+    programs: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def home_store(self) -> str | None:
@@ -49,6 +50,26 @@ class BossGlossData:
     def last_wash(self) -> dict[str, Any] | None:
         dated = [w for w in self.washes if isinstance(w.get("started_wash_at"), str)]
         return max(dated, key=lambda w: w["started_wash_at"]) if dated else None
+
+    @property
+    def program(self) -> str | None:
+        """The wash program number of the current subscription (1 when none is set)."""
+        plan = self.plan
+        if not plan:
+            return None
+        return valid_number(plan.get("wash_program_id")) or "1"
+
+    @property
+    def can_change_program(self) -> bool:
+        """oma.bossgloss.fi offers the change only on a subscription that is in use and
+        has a license plate."""
+        plan = self.plan
+        return bool(
+            plan
+            and valid_number(plan.get("id"))
+            and plan.get("info")
+            and plan.get("subscription_status") in ("active", "cancelled_active")
+        )
 
     def store_name(self, number: Any) -> str | None:
         store = self.stores.get(str(number)) if number is not None else None
@@ -90,11 +111,12 @@ class BossGlossCoordinator(DataUpdateCoordinator[BossGlossData]):
 
     async def _async_update_data(self) -> BossGlossData:
         try:
-            customer, subscriptions, washes, stores = await asyncio.gather(
+            customer, subscriptions, washes, stores, programs = await asyncio.gather(
                 self.api.async_customer(self.customer),
                 self.api.async_subscriptions(self.customer),
                 self.api.async_washes(self.customer),
                 self.api.async_stores(),
+                self.api.async_wash_programs(),
             )
         except BossGlossAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
@@ -105,12 +127,31 @@ class BossGlossCoordinator(DataUpdateCoordinator[BossGlossData]):
             for s in stores
             if valid_number(s.get("store_number")) and s.get("store_name")
         }
-        return BossGlossData(customer, subscriptions, washes, by_number)
+        by_program = {
+            str(p["product_id"]): p
+            for p in programs
+            if valid_number(p.get("product_id")) and (p.get("name") or p.get("translations"))
+        }
+        return BossGlossData(customer, subscriptions, washes, by_number, by_program)
 
-    async def async_set_home_store(self, number: str) -> None:
-        """Change the home car wash on the account, then read it back."""
+    def program_name(self, program: dict[str, Any]) -> str:
+        """The program's name in Home Assistant's language, as the site shows it."""
+        language = (self.hass.config.language or "fi").split("-")[0]
+        names = program.get("translations") if isinstance(program.get("translations"), dict) else {}
+        return str(names.get(language) or program.get("name") or program["product_id"])
+
+    def program_description(self, program: dict[str, Any]) -> str | None:
+        language = (self.hass.config.language or "fi").split("-")[0]
+        texts = program.get("descriptions") if isinstance(program.get("descriptions"), dict) else {}
+        return texts.get(language) or texts.get("fi") or None
+
+    async def async_set_wash_program(self, number: str) -> None:
+        """Change the wash program of the current subscription, then read it back."""
+        plan = self.data.plan if self.data else None
+        if not plan or not self.data.can_change_program:
+            raise HomeAssistantError("This subscription's wash program cannot be changed")
         try:
-            await self.api.async_set_home_store(self.customer, number)
+            await self.api.async_set_wash_program(self.customer, str(plan["id"]), number)
         except BossGlossError as err:
-            raise HomeAssistantError(f"Boss Gloss did not change the car wash: {err}") from err
+            raise HomeAssistantError(f"Boss Gloss did not change the wash program: {err}") from err
         await self.async_request_refresh()

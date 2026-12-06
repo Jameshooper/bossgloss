@@ -34,8 +34,8 @@
   },
   "entity": {
     "select": {
-      "home_car_wash": {
-        "name": "Hemmatvätt"
+      "wash_program": {
+        "name": "Tvättprogram"
       }
     },
     "sensor": {
@@ -44,6 +44,9 @@
       },
       "last_wash": {
         "name": "Senaste tvätt"
+      },
+      "home_car_wash": {
+        "name": "Hemmatvätt"
       },
       "car_wash_open": {
         "name": "Biltvätten öppen",
@@ -57,8 +60,8 @@
     }
   },
   "exceptions": {
-    "unknown_car_wash": {
-      "message": "{option} är ingen Boss Gloss-biltvätt"
+    "unknown_wash_program": {
+      "message": "{option} är inget Boss Gloss-tvättprogram"
     }
   }
 }

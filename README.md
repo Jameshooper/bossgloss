@@ -1,7 +1,7 @@
 # Boss Gloss for Home Assistant
 
-See your [Boss Gloss](https://www.bossgloss.fi) car wash plan in Home Assistant, see when
-you last washed the car and whether your car wash is open, and change your home car wash.
+See your [Boss Gloss](https://www.bossgloss.fi) car wash plan in Home Assistant, change
+your wash program, and see when you last washed the car and whether your car wash is open.
 
 > **Unofficial.** This is not made, endorsed or supported by Boss Gloss. Boss Gloss has no
 > public API, so this uses the private one that oma.bossgloss.fi uses. It is undocumented
@@ -33,22 +33,32 @@ One **Boss Gloss** device per customer number, with:
 
 | Entity | What it does |
 |---|---|
-| `select` Home car wash | Your home car wash. **Choosing another one changes it on your Boss Gloss account**, the same as choosing it on oma.bossgloss.fi |
-| `sensor` Car wash open | Open, Closed, Temporarily closed or Permanently closed for your home car wash. Attributes: opening and closing time, address, map link, height and width limits, and any notice |
+| `select` Wash program | The wash program of your current subscription, from the programs Boss Gloss offers, named in Home Assistant's language. **Choosing another one changes it on your Boss Gloss account**, the same as choosing it on oma.bossgloss.fi. Attributes: the program's description and the license plate |
 | `sensor` Plan | Your current wash plan. Attributes: status, price, billing interval, vehicle, agreement end, next plan, and a link to your oma.bossgloss.fi page |
 | `sensor` Last wash | When the car was last washed, at which car wash and lane |
+| `sensor` Home car wash | The account's home car wash |
+| `sensor` Car wash open | Open, Closed, Temporarily closed or Permanently closed for your home car wash. Attributes: opening and closing time, address, map link, height and width limits, and any notice |
 
 ### What it changes on your account
 
-Only the home car wash, and only when you choose one in the **Home car wash** select (or
+Only the wash program, and only when you choose one in the **Wash program** select (or
 with `select.select_option` in an automation). Choosing the one that is already set sends
-nothing. Everything else is read-only: it never changes your plan, payment card,
-subscriptions or profile. To change those, use oma.bossgloss.fi (the Plan sensor's
-`portal_url` attribute links to your page).
+nothing. As on oma.bossgloss.fi, it can only be changed on a subscription that is in use
+and has a license plate; otherwise the select is unavailable. Everything else is
+read-only: it never changes your plan, home car wash, payment card or profile. To change
+those, use oma.bossgloss.fi (the Plan sensor's `portal_url` attribute links to your page).
+
+With several cars (subscriptions) on one customer number, the select changes the one the
+Plan sensor shows.
+
+### Control panel
+
+The Optima panel of the [Eberspächer EasyStart Web](https://github.com/Jameshooper/Eberspacher)
+integration shows a Car wash card with these entities when both are installed.
 
 ## Polling
 
-Every 30 minutes, and right after you change the home car wash. The sign-in token is
+Every 30 minutes, and right after you change the wash program. The sign-in token is
 reused and only renewed when Boss Gloss refuses it. If the password stops working, Home
 Assistant asks you to sign in again (**Settings → Devices & services**).
 

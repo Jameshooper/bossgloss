@@ -34,8 +34,8 @@
   },
   "entity": {
     "select": {
-      "home_car_wash": {
-        "name": "Kotipesula"
+      "wash_program": {
+        "name": "Pesuohjelma"
       }
     },
     "sensor": {
@@ -44,6 +44,9 @@
       },
       "last_wash": {
         "name": "Viimeisin pesu"
+      },
+      "home_car_wash": {
+        "name": "Kotipesula"
       },
       "car_wash_open": {
         "name": "Pesula auki",
@@ -57,8 +60,8 @@
     }
   },
   "exceptions": {
-    "unknown_car_wash": {
-      "message": "{option} ei ole Boss Gloss -pesula"
+    "unknown_wash_program": {
+      "message": "{option} ei ole Boss Gloss -pesuohjelma"
     }
   }
 }

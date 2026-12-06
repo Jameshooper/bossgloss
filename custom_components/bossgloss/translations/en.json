@@ -34,8 +34,8 @@
   },
   "entity": {
     "select": {
-      "home_car_wash": {
-        "name": "Home car wash"
+      "wash_program": {
+        "name": "Wash program"
       }
     },
     "sensor": {
@@ -44,6 +44,9 @@
       },
       "last_wash": {
         "name": "Last wash"
+      },
+      "home_car_wash": {
+        "name": "Home car wash"
       },
       "car_wash_open": {
         "name": "Car wash open",
@@ -57,8 +60,8 @@
     }
   },
   "exceptions": {
-    "unknown_car_wash": {
-      "message": "{option} is not a Boss Gloss car wash"
+    "unknown_wash_program": {
+      "message": "{option} is not a Boss Gloss wash program"
     }
   }
 }

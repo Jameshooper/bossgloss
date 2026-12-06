@@ -1,8 +1,9 @@
 """Client for the private OmaBossGloss API (customer-api.bossgloss.fi).
 
 This is the API that oma.bossgloss.fi uses. It is not documented or supported and can
-change without notice. The only change this client makes on the account is the home
-car wash (the same as choosing it on oma.bossgloss.fi); everything else is read-only.
+change without notice. The only change this client makes on the account is the wash
+program of a subscription (the same as choosing it on oma.bossgloss.fi); everything
+else is read-only.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import aiohttp
 from .const import API_URL, RECENT_WASHES
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
-# A customer or car wash number only ever goes into a path or body as a plain number.
+# A customer, subscription, program or car wash number only ever goes into a path or body as a plain number.
 NUMBER_PATTERN = re.compile(r"[0-9]{1,12}")
 
 
@@ -148,12 +149,21 @@ class BossGlossApi:
     async def async_stores(self) -> list[dict[str, Any]]:
         return _items(await self._request("GET", "/public/stores"), "stores")
 
-    async def async_set_home_store(self, customer: str, store: str) -> None:
-        """Change the home car wash, as choosing it on oma.bossgloss.fi does."""
-        number = valid_number(store)
-        if number is None:
-            raise BossGlossError("Not a car wash number")
-        await self._request("PATCH", f"/public/customers/{customer}", body={"store": int(number)})
+    async def async_wash_programs(self) -> list[dict[str, Any]]:
+        return _items(await self._request("GET", "/public/wash-programs"), "wash_programs")
+
+    async def async_set_wash_program(self, customer: str, subscription: str, program: str) -> None:
+        """Change the wash program of one subscription, as oma.bossgloss.fi does."""
+        sub, number = valid_number(subscription), valid_number(program)
+        if sub is None or number is None:
+            raise BossGlossError("Not a subscription or wash program number")
+        data = await self._request(
+            "PATCH",
+            f"/public/customers/{customer}/{sub}/wash-program",
+            body={"wash_program_id": int(number)},
+        )
+        if isinstance(data, dict) and data.get("success") is False:
+            raise BossGlossConnectionError(str(data.get("error") or data.get("message") or "Refused"))
 
 
 async def async_find_customer(api: BossGlossApi, wanted: str | None) -> str:

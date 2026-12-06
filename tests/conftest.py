@@ -21,8 +21,14 @@ STORES = [
 ]
 SUBSCRIPTIONS = [
     {"id": 1, "subscription_status": "expired", "plan": {"id": "OLD", "price": 10}},
-    {"id": 2, "subscription_status": "active", "vehicle_make": "Opel", "vehicle_model": "Astra",
+    {"id": 2, "subscription_status": "active", "info": "ABC-123", "wash_program_id": 1, "vehicle_make": "Opel", "vehicle_model": "Astra",
      "plan": {"id": "The Wash", "price": 39.9, "billing_interval": "month", "billing_interval_length": 1}},
+]
+PROGRAMS = [
+    {"product_id": 1, "name": "The Wash", "translations": {"fi": "Pesu", "en": "The Wash"},
+     "descriptions": {"en": "Soft brushes and Ceramic Strike wax", "fi": "Pehmoharjat ja vaha"}},
+    {"product_id": 2, "name": "Touchless", "translations": {"fi": "Harjaton", "en": "Touchless"},
+     "descriptions": {"en": "No brushes"}},
 ]
 WASHES = [
     {"started_wash_at": "2026-12-01T08:00:00+02:00", "lane": 1, "plan_id": "The Wash", "store_number": 7},
@@ -65,16 +71,20 @@ def entry(hass):
     return e
 
 
-def boss_gloss(mock, *, sign_in_status=200, customer=None, customers=None, patch_status=200):
+def boss_gloss(mock, *, sign_in_status=200, customer=None, customers=None, patch_status=200,
+               program=1, patch_json=None):
     mock.clear_requests()
     mock.post(f"{API_URL}/auth/sign-in/email", status=sign_in_status, json={"user": {}},
               headers={"set-auth-token": TOKEN})
     mock.get(f"{API_URL}/public/customers", json={"customers": customers or [{"id": int(CUSTOMER)}]})
     mock.get(f"{API_URL}/public/customers/{CUSTOMER}",
              json=customer if customer is not None else {"id": int(CUSTOMER), "store": 3})
-    mock.patch(f"{API_URL}/public/customers/{CUSTOMER}", status=patch_status, json={"ok": True})
-    mock.get(f"{API_URL}/public/customers/{CUSTOMER}/subscriptions",
-             json={"subscriptions": copy.deepcopy(SUBSCRIPTIONS)})
+    mock.patch(f"{API_URL}/public/customers/{CUSTOMER}/2/wash-program", status=patch_status,
+               json=patch_json if patch_json is not None else {"success": True})
+    subs = copy.deepcopy(SUBSCRIPTIONS)
+    subs[1]["wash_program_id"] = program
+    mock.get(f"{API_URL}/public/customers/{CUSTOMER}/subscriptions", json={"subscriptions": subs})
+    mock.get(f"{API_URL}/public/wash-programs", json=copy.deepcopy(PROGRAMS))
     mock.get(f"{API_URL}/public/customers/{CUSTOMER}/washes", json={"washes": WASHES, "has_more": False})
     mock.get(f"{API_URL}/public/stores", json=copy.deepcopy(STORES))
 

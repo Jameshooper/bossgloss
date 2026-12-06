@@ -23,5 +23,8 @@ async def async_get_config_entry_diagnostics(
         "washes": len(data.washes) if data else None,
         "stores": len(data.stores) if data else None,
         "home_store_known": bool(data and data.home_store),
+        "wash_programs": len(data.programs) if data else None,
+        "wash_program_known": bool(data and data.program in data.programs),
+        "can_change_program": bool(data and data.can_change_program),
         "customer_fields": sorted(data.customer) if data else None,
     }
