@@ -7,7 +7,7 @@ your wash program, and see when you last washed the car and whether your car was
 > public API, so this uses the private one that oma.bossgloss.fi uses. It is undocumented
 > and can change or stop working at any time. Use at your own risk.
 
-**Status: early, version 0.1.0. Requires Home Assistant 2025.3 or newer.** It was written
+**Status: early, version 0.1.1. Requires Home Assistant 2025.3 or newer.** It was written
 from how oma.bossgloss.fi works, not tested against many accounts. Bug reports with the
 Home Assistant log are welcome.
 

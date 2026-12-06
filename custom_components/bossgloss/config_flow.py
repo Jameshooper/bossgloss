@@ -9,7 +9,6 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import (
@@ -17,7 +16,9 @@ from .api import (
     BossGlossAuthError,
     BossGlossCustomerError,
     BossGlossError,
+    BossGlossRefusedError,
     async_find_customer,
+    create_session,
     valid_number,
 )
 from .const import CONF_CUSTOMER, DOMAIN
@@ -39,15 +40,24 @@ class BossGlossConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._session = None
+        self._placeholders: dict[str, str] = {"detail": ""}
+
     async def _async_check(
         self, email: str, password: str, wanted: str | None, errors: dict[str, str]
     ) -> str | None:
         """The customer number if the sign-in works, else None with errors filled in."""
-        api = BossGlossApi(async_get_clientsession(self.hass), email, password)
+        if self._session is None:
+            self._session = create_session(self.hass)
+        api = BossGlossApi(self._session, email, password)
         try:
             return await async_find_customer(api, wanted)
         except BossGlossAuthError:
             errors["base"] = "invalid_auth"
+        except BossGlossRefusedError as err:
+            errors["base"] = "refused"
+            self._placeholders["detail"] = str(err)
         except BossGlossCustomerError:
             errors[CONF_CUSTOMER] = "customer_not_found"
         except BossGlossError:
@@ -73,6 +83,7 @@ class BossGlossConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+            description_placeholders=self._placeholders,
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -93,5 +104,5 @@ class BossGlossConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=REAUTH_SCHEMA,
             errors=errors,
-            description_placeholders={"email": entry.data[CONF_EMAIL]},
+            description_placeholders={**self._placeholders, "email": entry.data[CONF_EMAIL]},
         )

@@ -9,13 +9,15 @@ else is read-only.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 from typing import Any
 
 import aiohttp
 
-from .const import API_URL, RECENT_WASHES
+from .const import API_URL, PORTAL_URL, RECENT_WASHES
 
+_LOGGER = logging.getLogger(__name__)
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 # A customer, subscription, program or car wash number only ever goes into a path or body as a plain number.
 NUMBER_PATTERN = re.compile(r"[0-9]{1,12}")
@@ -27,6 +29,15 @@ class BossGlossError(Exception):
 
 class BossGlossAuthError(BossGlossError):
     """The email or password was refused."""
+
+
+class BossGlossRefusedError(BossGlossError):
+    """Boss Gloss refused the sign-in for another reason than a wrong password."""
+
+    def __init__(self, status: int, code: str | None) -> None:
+        self.status = status
+        self.code = code
+        super().__init__(f"HTTP {status}" + (f": {code}" if code else ""))
 
 
 class BossGlossConnectionError(BossGlossError):
@@ -43,6 +54,28 @@ def valid_number(value: Any) -> str | None:
         return None
     text = str(value).strip() if value is not None else ""
     return text if NUMBER_PATTERN.fullmatch(text) else None
+
+
+# What the website sends: the sign-in service accepts requests from its own origin.
+HEADERS = {
+    "Accept": "application/json",
+    "Accept-Language": "fi",
+    "Origin": PORTAL_URL,
+    "Referer": f"{PORTAL_URL}/",
+}
+# Error codes of the sign-in service that mean a wrong email or password.
+WRONG_PASSWORD = {"INVALID_EMAIL_OR_PASSWORD", "INVALID_PASSWORD", "INVALID_EMAIL", "USER_NOT_FOUND"}
+_CODE = re.compile(r"[A-Z0-9_]{1,64}")
+
+
+async def _error_code(resp: aiohttp.ClientResponse) -> str | None:
+    """The service's error code (like INVALID_EMAIL_OR_PASSWORD), never other text."""
+    try:
+        body = await resp.json(content_type=None)
+    except (aiohttp.ClientError, ValueError):
+        return None
+    code = body.get("code") if isinstance(body, dict) else None
+    return code if isinstance(code, str) and _CODE.fullmatch(code) else None
 
 
 def _items(data: Any, key: str) -> list[dict[str, Any]]:
@@ -68,13 +101,17 @@ class BossGlossApi:
             async with self._session.post(
                 f"{API_URL}/auth/sign-in/email",
                 json={"email": self._email, "password": self._password},
-                headers={"Accept": "application/json"},
+                headers=HEADERS,
                 timeout=TIMEOUT,
                 allow_redirects=False,
             ) as resp:
-                if resp.status in (400, 401, 403):
-                    raise BossGlossAuthError("Invalid email or password")
                 if resp.status != 200:
+                    code = await _error_code(resp)
+                    _LOGGER.warning("Boss Gloss refused the sign-in: HTTP %s %s", resp.status, code or "")
+                    if resp.status == 401 or code in WRONG_PASSWORD:
+                        raise BossGlossAuthError("Invalid email or password")
+                    if 400 <= resp.status < 500:
+                        raise BossGlossRefusedError(resp.status, code)
                     raise BossGlossConnectionError(f"Sign-in failed (HTTP {resp.status})")
                 token = resp.headers.get("set-auth-token")
                 if not token:
@@ -107,7 +144,7 @@ class BossGlossApi:
                     f"{API_URL}{path}",
                     params=params,
                     json=body,
-                    headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
+                    headers={**HEADERS, "Authorization": f"Bearer {token}"},
                     timeout=TIMEOUT,
                     allow_redirects=False,
                 ) as resp:
@@ -176,3 +213,12 @@ async def async_find_customer(api: BossGlossApi, wanted: str | None) -> str:
     if wanted:
         raise BossGlossCustomerError("That customer number is not on this account")
     return numbers[0]
+
+
+def create_session(hass: Any) -> aiohttp.ClientSession:
+    """A web session of its own that keeps no cookies, so Home Assistant's shared cookies
+    never reach Boss Gloss (its sign-in service checks where a request with cookies
+    comes from)."""
+    from homeassistant.helpers.aiohttp_client import async_create_clientsession
+
+    return async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar())
