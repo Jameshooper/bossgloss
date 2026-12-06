@@ -1,0 +1,168 @@
+"""Client for the private OmaBossGloss API (customer-api.bossgloss.fi).
+
+This is the API that oma.bossgloss.fi uses. It is not documented or supported and can
+change without notice. The only change this client makes on the account is the home
+car wash (the same as choosing it on oma.bossgloss.fi); everything else is read-only.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from typing import Any
+
+import aiohttp
+
+from .const import API_URL, RECENT_WASHES
+
+TIMEOUT = aiohttp.ClientTimeout(total=30)
+# A customer or car wash number only ever goes into a path or body as a plain number.
+NUMBER_PATTERN = re.compile(r"[0-9]{1,12}")
+
+
+class BossGlossError(Exception):
+    """Base error for the Boss Gloss client."""
+
+
+class BossGlossAuthError(BossGlossError):
+    """The email or password was refused."""
+
+
+class BossGlossConnectionError(BossGlossError):
+    """Boss Gloss could not be reached or answered something unexpected."""
+
+
+class BossGlossCustomerError(BossGlossError):
+    """The customer number asked for is not on this account."""
+
+
+def valid_number(value: Any) -> str | None:
+    """The value as text if it is a plain number, else None."""
+    if isinstance(value, bool):
+        return None
+    text = str(value).strip() if value is not None else ""
+    return text if NUMBER_PATTERN.fullmatch(text) else None
+
+
+def _items(data: Any, key: str) -> list[dict[str, Any]]:
+    """A list from an answer that is either the list itself or {key: [...]}."""
+    if isinstance(data, dict):
+        data = data.get(key)
+    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+
+
+class BossGlossApi:
+    """Signs in once, keeps the token and signs in again when it is refused."""
+
+    def __init__(self, session: aiohttp.ClientSession, email: str, password: str) -> None:
+        self._session = session
+        self._email = email.strip().lower()
+        self._password = password
+        self._token: str | None = None
+        self._lock = asyncio.Lock()
+
+    async def async_login(self) -> None:
+        """Sign in with email and password; the token comes back in a header."""
+        try:
+            async with self._session.post(
+                f"{API_URL}/auth/sign-in/email",
+                json={"email": self._email, "password": self._password},
+                headers={"Accept": "application/json"},
+                timeout=TIMEOUT,
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in (400, 401, 403):
+                    raise BossGlossAuthError("Invalid email or password")
+                if resp.status != 200:
+                    raise BossGlossConnectionError(f"Sign-in failed (HTTP {resp.status})")
+                token = resp.headers.get("set-auth-token")
+                if not token:
+                    body = await resp.json(content_type=None)
+                    token = body.get("token") if isinstance(body, dict) else None
+        except BossGlossError:
+            raise
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise BossGlossConnectionError(f"Sign-in failed: {type(err).__name__}") from err
+        if not isinstance(token, str) or not token:
+            raise BossGlossConnectionError("Sign-in gave no token")
+        self._token = token
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        body: dict[str, Any] | None = None,
+    ) -> Any:
+        for attempt in (1, 2):
+            async with self._lock:
+                if self._token is None:
+                    await self.async_login()
+                token = self._token
+            try:
+                async with self._session.request(
+                    method,
+                    f"{API_URL}{path}",
+                    params=params,
+                    json=body,
+                    headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
+                    timeout=TIMEOUT,
+                    allow_redirects=False,
+                ) as resp:
+                    if resp.status == 401 and attempt == 1:
+                        self._token = None  # expired: sign in again once
+                        continue
+                    if resp.status in (401, 403):
+                        raise BossGlossAuthError(f"Refused (HTTP {resp.status})")
+                    if resp.status not in (200, 201, 204):
+                        raise BossGlossConnectionError(f"HTTP {resp.status}")
+                    if resp.status == 204:
+                        return None
+                    return await resp.json(content_type=None)
+            except BossGlossError:
+                raise
+            except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+                raise BossGlossConnectionError(type(err).__name__) from err
+        raise BossGlossAuthError("Refused")
+
+    async def async_customers(self) -> list[dict[str, Any]]:
+        return _items(await self._request("GET", "/public/customers"), "customers")
+
+    async def async_customer(self, customer: str) -> dict[str, Any]:
+        data = await self._request("GET", f"/public/customers/{customer}")
+        if isinstance(data, dict) and isinstance(data.get("customer"), dict):
+            data = data["customer"]
+        return data if isinstance(data, dict) else {}
+
+    async def async_subscriptions(self, customer: str) -> list[dict[str, Any]]:
+        data = await self._request("GET", f"/public/customers/{customer}/subscriptions")
+        return _items(data, "subscriptions")
+
+    async def async_washes(self, customer: str, limit: int = RECENT_WASHES) -> list[dict[str, Any]]:
+        data = await self._request(
+            "GET", f"/public/customers/{customer}/washes", params={"page": 1, "limit": limit}
+        )
+        return _items(data, "washes")
+
+    async def async_stores(self) -> list[dict[str, Any]]:
+        return _items(await self._request("GET", "/public/stores"), "stores")
+
+    async def async_set_home_store(self, customer: str, store: str) -> None:
+        """Change the home car wash, as choosing it on oma.bossgloss.fi does."""
+        number = valid_number(store)
+        if number is None:
+            raise BossGlossError("Not a car wash number")
+        await self._request("PATCH", f"/public/customers/{customer}", body={"store": int(number)})
+
+
+async def async_find_customer(api: BossGlossApi, wanted: str | None) -> str:
+    """The customer number to use: the one asked for if the account has it, else the first."""
+    numbers = [n for c in await api.async_customers() if (n := valid_number(c.get("id")))]
+    if not numbers:
+        raise BossGlossConnectionError("The account has no customer number")
+    if wanted and wanted in numbers:
+        return wanted
+    if wanted:
+        raise BossGlossCustomerError("That customer number is not on this account")
+    return numbers[0]
